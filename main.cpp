@@ -1,4 +1,6 @@
-#include<iostream>
+#include<cstdlib>
+#include<string>
+#include<vector>
 #include<graphics.h>
 #include<windows.h>
 
@@ -6,12 +8,25 @@ using namespace std;
 
 void menu();
 
+// WinBGIm's outtextxy() takes a non-const char*. Copy the text into a writable,
+// correctly sized buffer instead of strcpy() into fixed-size arrays.
+static void draw_text(int x, int y, const string& s){
+	vector<char> buf(s.begin(), s.end());
+	buf.push_back('\0');
+	outtextxy(x, y, buf.data());
+}
+
+// Only the high-order bit of GetAsyncKeyState() is reliable ("key is down").
+// The low-order bit is legacy behaviour that Microsoft says not to rely on.
+static bool key_down(int vk){
+	return (GetAsyncKeyState(vk) & 0x8000) != 0;
+}
+
 class ping_pong{	
 	int padx1, pady1_1, pady1_2, pady1_3, pady1_4;	//paddle1
 	int padx2,pady2_1, pady2_2, pady2_3, pady2_4;	//paddle 2
 	int bx,by;										//ball
 	int score_1, score_2;							//scores
-	char text[30];
 	int i;
 	
 	public:
@@ -34,7 +49,6 @@ class ping_pong{
 
 class table : public ping_pong{
 	int x, y, level_shift;
-	char text[50];
 	public:
 		void tutorial();
 		void level_menu();
@@ -44,44 +58,36 @@ class table : public ping_pong{
 void ping_pong::display_ball(int a, int b){
 	bx = a;
 	by = b;
-	setfillstyle(1,WHITE);
+	setfillstyle(SOLID_FILL,WHITE);
 	setcolor(WHITE);
 	//bar(bx,by,bx+20,by+20);
 	circle(bx+10,by+10,15);
 }
 
 void ping_pong::display_paddle1(int a, int b){
-	padx1   = a,	
-	pady1_1 = b,
-	setfillstyle(1,RED);
+	padx1   = a;
+	pady1_1 = b;
+	setfillstyle(SOLID_FILL,RED);
 	bar(padx1,pady1_1,padx1+20,pady1_1+80);
 }
 
 void ping_pong::display_paddle2(int a, int b){
-	padx2   = a,	
-	pady2_1 = b,
-	setfillstyle(1,BLUE);
+	padx2   = a;
+	pady2_1 = b;
+	setfillstyle(SOLID_FILL,BLUE);
 	bar(padx2,pady2_1,padx2+20,pady2_1+80);
 }
 
 void ping_pong::score(int s1, int s2){
-	score_1=s1, score_2=s2;
+	score_1 = s1;
+	score_2 = s2;
 	
-	int t1=score_1,	t2=score_2;
-	
-	char text[25];
-	
-	if(t1!=s1 || t2!=s2){
-		system("cls");
-		cout<<"Player 1 score : "<<score_1<<endl;
-		cout<<"Player 2 score : "<<score_2<<endl;
-	}
 	if(score_1==5)	game_over_1();
 	if(score_2==5)	game_over_2();
 }
 
 void ping_pong::display_mand_level_1(){
-	setfillstyle(1,GREEN);
+	setfillstyle(SOLID_FILL,GREEN);
 	
 	bar(0,0,1020,20);		    //top bar
 	bar(0,740,1020,760);		//bottom bar
@@ -90,7 +96,7 @@ void ping_pong::display_mand_level_1(){
 }
 
 void ping_pong::display_mand_level_2(){
-	setfillstyle(1,GREEN);
+	setfillstyle(SOLID_FILL,GREEN);
 	bar(0,0,1020,20);		    //top bar
 	bar(0,740,1020,760);		//bottom bar
 	bar(0,0,20,760);		    //right bar
@@ -99,7 +105,7 @@ void ping_pong::display_mand_level_2(){
 }
 
 void ping_pong::display_mand_level_3(){
-	setfillstyle(1,GREEN);
+	setfillstyle(SOLID_FILL,GREEN);
 	bar(0,0,1020,20);		    //top bar
 	bar(0,740,1020,760);		//bottom bar
 	bar(0,0,20,760);		    //right bar
@@ -125,8 +131,7 @@ void ping_pong::play_game_level_1(){	//level 1
 	
 	for(;;)
 	{
-		setfillstyle(1,BLACK);
-		floodfill(21,21,YELLOW);
+		cleardevice();
 		
 		display_mand_level_1();
 		display_ball(ballx,bally);
@@ -136,7 +141,7 @@ void ping_pong::play_game_level_1(){	//level 1
 
 		//graphical representation of score of player 1 
 		point_a1_y=325;	
-		setfillstyle(1,WHITE);
+		setfillstyle(SOLID_FILL,WHITE);
 		
 		for(i=0;i<a1;i++)
 		{
@@ -170,26 +175,26 @@ void ping_pong::play_game_level_1(){	//level 1
 		}							
 
 		//changing ball direction
-		if(ballx==20  && dir==4 || bally<=20  && dir==2)	dir=1;
-		if(ballx==20  && dir==3 || bally==720 && dir==1)	dir=2;
-		if(bally>=720 && dir==4 || ballx==980 && dir==2)	dir=3;
-		if(bally==20  && dir==3 || ballx==980 && dir==1)	dir=4;
+		if((ballx==20 && dir==4) || (bally<=20 && dir==2))	dir=1;
+		if((ballx==20 && dir==3) || (bally==720 && dir==1))	dir=2;
+		if((bally>=720 && dir==4) || (ballx==980 && dir==2))	dir=3;
+		if((bally==20 && dir==3) || (ballx==980 && dir==1))	dir=4;
 		
 		//changing paddle 1 position
-		if(GetAsyncKeyState(VK_UP))
+		if(key_down(VK_UP))
 			if(py2>=40)
 				py2-=20;
 
-		if(GetAsyncKeyState(VK_DOWN))
+		if(key_down(VK_DOWN))
 			if(py2<=640)
 				py2+=20;
 
 		//changing paddle 2 position
-		if(GetAsyncKeyState(VK_TAB))
+		if(key_down(VK_TAB))
 			if(py1>=40)
 				py1-=20;
 		
-		if(GetAsyncKeyState(VK_LCONTROL))
+		if(key_down(VK_LCONTROL))
 			if(py1<=640)
 				py1+=20;
 
@@ -236,7 +241,7 @@ void ping_pong::play_game_level_1(){	//level 1
 		}
 		
 		//unusual game abortion
-		if(GetAsyncKeyState(VK_ESCAPE))
+		if(key_down(VK_ESCAPE))
 			menu();
 		
 		//changing score	1020 760
@@ -271,8 +276,7 @@ void ping_pong::play_game_level_2(){
 	
 	while(1)
 	{
-		setfillstyle(1,BLACK);
-		floodfill(21,21,YELLOW);
+		cleardevice();
 		
 		display_mand_level_2();
 		display_ball(ballx,bally);
@@ -282,7 +286,7 @@ void ping_pong::play_game_level_2(){
 
 		//graphical representation of score of player 1 
 		point_a1_y=325;	
-		setfillstyle(1,WHITE);
+		setfillstyle(SOLID_FILL,WHITE);
 		for(i=0;i<a1;i++)
 		{
 			bar(0,point_a1_y,20,point_a1_y+20);
@@ -315,26 +319,26 @@ void ping_pong::play_game_level_2(){
 		}							
 
 		//changing ball direction
-		if(ballx==20  && dir==4 || bally<=20  && dir==2)	dir=1;
-		if(ballx==20  && dir==3 || bally==720 && dir==1)	dir=2;
-		if(bally>=720 && dir==4 || ballx==980 && dir==2)	dir=3;
-		if(bally==20  && dir==3 || ballx==980 && dir==1)	dir=4;
+		if((ballx==20 && dir==4) || (bally<=20 && dir==2))	dir=1;
+		if((ballx==20 && dir==3) || (bally==720 && dir==1))	dir=2;
+		if((bally>=720 && dir==4) || (ballx==980 && dir==2))	dir=3;
+		if((bally==20 && dir==3) || (ballx==980 && dir==1))	dir=4;
 		
 		//changing paddle 1 position
-		if(GetAsyncKeyState(VK_UP))
+		if(key_down(VK_UP))
 			if(py2>=40)
 				py2-=20;
 
-		if(GetAsyncKeyState(VK_DOWN))
+		if(key_down(VK_DOWN))
 			if(py2<=640)
 				py2+=20;
 		
 		//changing paddle 2 position
-		if(GetAsyncKeyState(VK_TAB))
+		if(key_down(VK_TAB))
 			if(py1>=40)
 				py1-=20;
 		
-		if(GetAsyncKeyState(VK_LCONTROL))
+		if(key_down(VK_LCONTROL))
 			if(py1<=640)
 				py1+=20;
 		
@@ -436,7 +440,7 @@ void ping_pong::play_game_level_2(){
 		}
 		
 		//unusual game abortion
-		if(GetAsyncKeyState(VK_ESCAPE))
+		if(key_down(VK_ESCAPE))
 			menu();
 	}
 }
@@ -459,8 +463,7 @@ void ping_pong::play_game_level_3(){	//level 3
 	
 	for(;;)
 	{
-		setfillstyle(1,BLACK);
-		floodfill(21,21,YELLOW);
+		cleardevice();
 		
 		display_mand_level_3();
 		display_ball(ballx,bally);
@@ -470,7 +473,7 @@ void ping_pong::play_game_level_3(){	//level 3
 	
 		//graphical representation of score of player 1 
 		point_a1_y=325;	
-		setfillstyle(1,WHITE);
+		setfillstyle(SOLID_FILL,WHITE);
 		for(i=0;i<a1;i++)
 		{
 			bar(0,point_a1_y,20,point_a1_y+20);
@@ -503,26 +506,26 @@ void ping_pong::play_game_level_3(){	//level 3
 		}							
 
 		//changing ball direction
-		if(ballx==20  && dir==4 || bally<=20  && dir==2)	dir=1;
-		if(ballx==20  && dir==3 || bally==720 && dir==1)	dir=2;
-		if(bally>=720 && dir==4 || ballx==980 && dir==2)	dir=3;
-		if(bally==20  && dir==3 || ballx==980 && dir==1)	dir=4;
+		if((ballx==20 && dir==4) || (bally<=20 && dir==2))	dir=1;
+		if((ballx==20 && dir==3) || (bally==720 && dir==1))	dir=2;
+		if((bally>=720 && dir==4) || (ballx==980 && dir==2))	dir=3;
+		if((bally==20 && dir==3) || (ballx==980 && dir==1))	dir=4;
 		
 		//changing paddle 1 position
-		if(GetAsyncKeyState(VK_UP))
+		if(key_down(VK_UP))
 			if(py2>=40)
 				py2-=20;
 
-		if(GetAsyncKeyState(VK_DOWN))
+		if(key_down(VK_DOWN))
 			if(py2<=640)
 				py2+=20;
 
 		//changing paddle 2 position
-		if(GetAsyncKeyState(VK_TAB))
+		if(key_down(VK_TAB))
 			if(py1>=40)
 				py1-=20;
 
-		if(GetAsyncKeyState(VK_LCONTROL))
+		if(key_down(VK_LCONTROL))
 			if(py1<=640)
 				py1+=20;
 		
@@ -627,7 +630,7 @@ void ping_pong::play_game_level_3(){	//level 3
 		else						delay(10);
 		
 		//unusual game abortion
-		if(GetAsyncKeyState(VK_ESCAPE))
+		if(key_down(VK_ESCAPE))
 			menu();
 	}
 }
@@ -639,11 +642,10 @@ void ping_pong::game_over_1(){
 	{
 		setcolor(WHITE);
 		
-		strcpy(text,"Game over");
 		
 		settextstyle(8,HORIZ_DIR,4);
 		
-		outtextxy(512-90,360-25,text);
+		draw_text(512-90,360-25,"Game over");
 		
 		rectangle(512-120,380-60,512+120,380);
 		
@@ -651,9 +653,8 @@ void ping_pong::game_over_1(){
 		
 		bar(0,445,20,465);
 		
-		strcpy(text,"Player 1 won the match");
 		
-		outtextxy(391,400,text);
+		draw_text(391,400,"Player 1 won the match");
 		
 		if(i==1){
 			setcolor(WHITE);
@@ -664,10 +665,9 @@ void ping_pong::game_over_1(){
 			i=1;
 		}
 	
-		strcpy(text,"Press ENTER to continue...");
-		outtextxy(377,700,text);
+		draw_text(377,700,"Press ENTER to continue...");
 		
-		if(GetAsyncKeyState(VK_RETURN))
+		if(key_down(VK_RETURN))
 			break;
 		
 		delay(500);
@@ -683,9 +683,8 @@ void ping_pong::game_over_2(){
 	{
 		setcolor(WHITE);
 		
-		strcpy(text,"Game over");
 		settextstyle(8,HORIZ_DIR,4);
-		outtextxy(512-90,360-25,text);
+		draw_text(512-90,360-25,"Game over");
 		
 		rectangle(512-120,380-60,512+120,380);
 		
@@ -693,8 +692,7 @@ void ping_pong::game_over_2(){
 		
 		bar(1000,445,1020,465);
 			
-		strcpy(text,"Player 2 won the match");
-		outtextxy(391,400,text);
+		draw_text(391,400,"Player 2 won the match");
 		
 		if(i==1){
 			setcolor(WHITE);
@@ -705,10 +703,9 @@ void ping_pong::game_over_2(){
 			i=1;
 		}
 	
-		strcpy(text,"Press ENTER to continue...");
-		outtextxy(377,700,text);
+		draw_text(377,700,"Press ENTER to continue...");
 		
-		if(GetAsyncKeyState(VK_RETURN))
+		if(key_down(VK_RETURN))
 			break;
 
 		delay(500);
@@ -717,8 +714,7 @@ void ping_pong::game_over_2(){
 }
 
 int main(){
-//	int initwindow(int width = 1024, int height = 768, const char* title="Ping-pong", int left=0, int top=0);
-    initwindow(1024,768);
+    initwindow(1024,768,"Ping-Pong");
     menu();
     closegraph();
 	return 0;
@@ -728,44 +724,37 @@ void menu(){
 	table play;
 	
 	int shift = 1;
-	char text[15];
     
 	for(;;)
     {
-		setfillstyle(1,BLACK);
-		floodfill(21,21,YELLOW);
+		cleardevice();
 	
     	setcolor(WHITE);
-		strcpy(text,"PING PONG");
 		settextstyle(8,HORIZ_DIR,5);
-	    outtextxy(396,227,text);
+	    draw_text(396,227,"PING PONG");
 			
 		settextstyle(8,HORIZ_DIR,2);
-		strcpy(text,"Quick play");
-	    outtextxy(449,316,text);
+	    draw_text(449,316,"Quick play");
 			
-	    strcpy(text,"Choose level");
 		settextstyle(8,HORIZ_DIR,2);
-	    outtextxy(439,366,text);
+	    draw_text(439,366,"Choose level");
 			
-	    strcpy(text,"How to play");
 		settextstyle(8,HORIZ_DIR,2);
-	    outtextxy(442,416,text);
+	    draw_text(442,416,"How to play");
 	    	
-	    strcpy(text,"Exit");
 		settextstyle(8,HORIZ_DIR,2);
-	    outtextxy(482,466,text);
+	    draw_text(482,466,"Exit");
 			
-	    if(GetAsyncKeyState(VK_DOWN))
+	    if(key_down(VK_DOWN))
 			if(shift<4)
 				shift++;
 	
-		if(GetAsyncKeyState(VK_UP))
+		if(key_down(VK_UP))
 			if(shift>1)
 				shift--;
 	    	
 	    setcolor(GREEN);
-	    setfillstyle(1,GREEN);
+	    setfillstyle(SOLID_FILL,GREEN);
 		
 		setlinestyle(1,1,2);
 
@@ -774,12 +763,12 @@ void menu(){
 		if(shift==3)	rectangle(396,402,624,452);
 		if(shift==4)	rectangle(396,452,624,502);
 			
-		if(GetAsyncKeyState(VK_RETURN))
+		if(key_down(VK_RETURN))
 		{
 			if(shift==1)	play.play_game_level_1();	//quick play	
 			if(shift==2)	play.level_menu();			//choosing level
 			if(shift==3)	play.tutorial();			//how to play
-			if(shift==4)	exit(1);		
+			if(shift==4){	closegraph(); exit(0); }		
 		}		
 		delay(50);
 	}
@@ -791,41 +780,34 @@ void table::level_menu(){
 	
 	for(;;)
 	{
-		setfillstyle(1,BLACK);
-		floodfill(21,21,YELLOW);
+		cleardevice();
 		
 		setcolor(WHITE);
 
-		strcpy(text,"PING PONG");
 		settextstyle(8,HORIZ_DIR,5);
-	    outtextxy(396,227,text);
+	    draw_text(396,227,"PING PONG");
 
 		settextstyle(8,HORIZ_DIR,2);
 		
-		strcpy(text,"Choose level");
-	    outtextxy(437,316,text);
+	    draw_text(437,316,"Choose level");
 			
-	    strcpy(text,"Easy");
-	    outtextxy(484,366,text);
+	    draw_text(484,366,"Easy");
 			
-	    strcpy(text,"Moderate");
-	    outtextxy(462,416,text);
+	    draw_text(462,416,"Moderate");
 	    	
-	    strcpy(text,"Hard");
-	    outtextxy(484,466,text);
+	    draw_text(484,466,"Hard");
 			
-		strcpy(text,"Go back");
-	    outtextxy(469,516,text);
+	    draw_text(469,516,"Go back");
 		
-	    if(GetAsyncKeyState(VK_DOWN))
+	    if(key_down(VK_DOWN))
 			if(level_shift<4)
 				level_shift++;
 	
-		if(GetAsyncKeyState(VK_UP))
+		if(key_down(VK_UP))
 			if(level_shift>1)
 				level_shift--;
 	    	
-		if(GetAsyncKeyState(VK_RETURN))
+		if(key_down(VK_RETURN))
 		{
 			if(level_shift==1)	play_game_level_1();		
 			if(level_shift==2)	play_game_level_2();
@@ -847,64 +829,50 @@ void table::level_menu(){
 void table::tutorial(){
 	for(;;)
 	{
-		setfillstyle(1,BLACK);
-		floodfill(20,20,BROWN);
+		cleardevice();
 	
 		setcolor(WHITE);	
 		settextstyle(7,HORIZ_DIR,7);
-		strcpy(text,"Ping-Pong");
-		outtextxy(310,180,text);
+		draw_text(310,180,"Ping-Pong");
 		
 		setcolor(RED);
 		settextstyle(3,HORIZ_DIR,1);
-		setfillstyle(1,RED);
+		setfillstyle(SOLID_FILL,RED);
 		bar(260,355,280,480);
 		
-		strcpy(text,"Red  - Player 1");
-		outtextxy(290,355,text);
+		draw_text(290,355,"Red  - Player 1");
 			
-		strcpy(text, "Conrol for player 1 : ");	
-		outtextxy(290,405,text);
+		draw_text(290,405,"Conrol for player 1 : ");
 		
-		strcpy(text,"Tab       - Up");
-		outtextxy(290,430,text);
+		draw_text(290,430,"Tab       - Up");
 		
-		strcpy(text,"Control - Down");
-		outtextxy(290,455,text);
+		draw_text(290,455,"Control - Down");
 			
 		setcolor(BLUE);
-		setfillstyle(1,BLUE);
+		setfillstyle(SOLID_FILL,BLUE);
 			
 		bar(765,355,785,480);
-		strcpy(text,"Blue - Player 2");			
-		outtextxy(575,355,text);
+		draw_text(575,355,"Blue - Player 2");
 			
-		strcpy(text,"Conrol for player 2 : ");
-		outtextxy(575,405,text);
+		draw_text(575,405,"Conrol for player 2 : ");
 	
-		strcpy(text,"Up Arrow       - Up");
-		outtextxy(575,430,text);
+		draw_text(575,430,"Up Arrow       - Up");
 		
-		strcpy(text,"Down Arrow  - Down");
-		outtextxy(575,455,text);
+		draw_text(575,455,"Down Arrow  - Down");
 			
 		setcolor(LIGHTGRAY);
 		
-		strcpy(text,"Rules :");
-		outtextxy(260,505,text);
+		draw_text(260,505,"Rules :");
 		
-		strcpy(text,"-> Player missing the ball 5 times first, looses the game");
-		outtextxy(260,560,text);
+		draw_text(260,560,"-> Player missing the ball 5 times first, looses the game");
 		
-		strcpy(text,"-> Press ESCAPE to quit taw game.");
-		outtextxy(260,590,text);
+		draw_text(260,590,"-> Press ESCAPE to quit taw game.");
 			
 		setcolor(DARKGRAY);
 		
-		strcpy(text,"[Press Escape key to continue]");
-		outtextxy(390,655,text);
+		draw_text(390,655,"[Press Escape key to continue]");
 		
-		if(GetAsyncKeyState(VK_ESCAPE))	
+		if(key_down(VK_ESCAPE))	
 			menu();
 			
 		delay(50);
@@ -915,9 +883,8 @@ void table::loading_animation(){
 	x=510,y=380;
 	
 	//for 3
-	setfillstyle(1,BLACK);
-	floodfill(21,21,YELLOW);
-	setfillstyle(1,GREEN);
+	cleardevice();
+	setfillstyle(SOLID_FILL,GREEN);
 	bar(x-60,y-60,x+60,y-40);
 	bar(x-60,y,x+60,y+20);
 	bar(x-60,y+60,x+60,y+80);
@@ -925,9 +892,8 @@ void table::loading_animation(){
 	delay(1000);
 		
 	// for 2
-	setfillstyle(1,BLACK);
-	floodfill(21,21,YELLOW);
-	setfillstyle(1,GREEN);
+	cleardevice();
+	setfillstyle(SOLID_FILL,GREEN);
 	bar(x-60,y-60,x+60,y-40);
 	bar(x-60,y,x+60,y+20);
 	bar(x-60,y+60,x+60,y+80);
@@ -936,16 +902,14 @@ void table::loading_animation(){
 	delay(1000);
 						
 	// for 1
-	setfillstyle(1,BLACK);
-	floodfill(21,21,YELLOW);
-	setfillstyle(1,GREEN);
+	cleardevice();
+	setfillstyle(SOLID_FILL,GREEN);
 	bar(x-10,y-60,x+10,y+80);
 	delay(1000);
 	
 	//for 0
-	setfillstyle(1,BLACK);
-	floodfill(21,21,YELLOW);
-	setfillstyle(1,GREEN);
+	cleardevice();
+	setfillstyle(SOLID_FILL,GREEN);
 	bar(x-60,y-60,x+60,y-40);
 	bar(x+40,y-60,x+60,y+80);
 	bar(x-60,y+60,x+60,y+80);
