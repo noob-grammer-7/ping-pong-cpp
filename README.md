@@ -29,6 +29,8 @@ How a match plays:
 - A 3-2-1 countdown starts each match.
 - After each point, the ball is served towards the player who lost the point.
 - Where the ball hits a paddle sets its angle. The middle of the paddle sends it nearly straight, and the ends send it at a steep angle.
+- Only the front face of a paddle returns the ball. If the ball has already passed the face and lands on the top or bottom edge, it bounces up or down off the edge, and usually goes on into the goal.
+- A paddle that moves into the ball from above or below knocks it away instead of passing through it.
 - The ball speeds up every two paddle hits and goes back to its starting speed after each point.
 - The score bar at the top shows one dot per point.
 
@@ -73,6 +75,12 @@ g++ -std=c++17 -O2 src/main.cpp src/bgi/graphics.cpp -o build/ping_pong.exe -sta
 - `-static` lets the `.exe` run on other Windows PCs that don't have MinGW installed.
 - `-mwindows` stops a console window from opening next to the game.
 
+## Formatting the code
+
+Format C++ files with the C/C++ extension's built-in formatter (clang-format). Open a `.cpp` file and press `Shift+Alt+F`. If VS Code asks which formatter to use, pick **C/C++**.
+
+Prettier can't format these files, because it doesn't support C++.
+
 ## Troubleshooting
 
 **`g++` is not recognized**
@@ -106,7 +114,11 @@ ping-pong-cpp/
 - **Settings**: every size, speed and color in one place. To change the winning score, paddle size or ball speed, edit the constants at the top of the file.
 - **Levels**: each level is a name, a description and a list of obstacle rectangles. To add a level, add an entry to `LEVELS`. It appears in the level menu automatically.
 - **Screens**: `main()` runs a small state machine. Each screen (main menu, level select, how to play, match) runs its own loop and returns the next screen to show. Screens never call each other, so moving between them never builds up the call stack.
-- **Match**: the `Match` class holds the paddles, ball and scores. It moves through the phases *countdown → play → point scored → … → game over*. The ball moves one axis at a time, so each collision clearly bounces it either sideways or up and down.
+- **Match**: the `Match` class holds the paddles, ball and scores. It moves through the phases *countdown → play → point scored → … → game over*. The ball moves one axis at a time, so each collision clearly bounces it either sideways or up and down. The ball never starts a move inside a paddle, so an overlap after a sideways move means it hit the paddle's face, and an overlap after an up-or-down move means it hit the top or bottom edge.
+- **Collisions**: three functions handle the paddles:
+  - `bounce_off_paddle()` returns a ball that hits the front face and sets its angle from where it hit.
+  - The edge check at the end of `move_ball()` bounces a ball up or down off a paddle's top or bottom edge.
+  - `push_ball()` moves the ball out of the way when a paddle moves into it. If the ball is pinned against a wall, the paddle stops at the ball.
 
 Every screen draws one frame, then calls `delay(16)`, about 60 frames per second. `delay()` also puts the finished frame on screen, so you never see a half-drawn frame.
 
@@ -114,4 +126,4 @@ Every screen draws one frame, then calls `delay(16)`, about 60 frames per second
 
 The first version of this game was built with Dev-C++ and the WinBGIm graphics library. It has since moved to VS Code and MinGW-w64. WinBGIm only works with old 32-bit compilers, so the project now has its own small `graphics.h` that does the same job.
 
-The game code was later rewritten. The three copied level loops became one game loop, the hard-coded collision checks became rectangle collisions, and the UI was redesigned.
+The game code was later rewritten. The three copied level loops became one game loop, the hard-coded collision checks became rectangle collisions, and the UI was redesigned. Later still, the ball was fixed so it bounces off the top and bottom edges of the paddles instead of passing through them.
