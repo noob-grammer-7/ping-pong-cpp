@@ -1,19 +1,14 @@
 #include<cstdlib>
 #include<string>
-#include<vector>
-#include<graphics.h>
 #include<windows.h>
+#include "bgi/graphics.h"
 
 using namespace std;
 
 void menu();
 
-// WinBGIm's outtextxy() takes a non-const char*. Copy the text into a writable,
-// correctly sized buffer instead of strcpy() into fixed-size arrays.
 static void draw_text(int x, int y, const string& s){
-	vector<char> buf(s.begin(), s.end());
-	buf.push_back('\0');
-	outtextxy(x, y, buf.data());
+	outtextxy(x, y, s.c_str());
 }
 
 // Only the high-order bit of GetAsyncKeyState() is reliable ("key is down").

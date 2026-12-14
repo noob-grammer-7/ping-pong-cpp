@@ -1,1 +1,7 @@
-.vscode
+# executable files
+*.exe
+
+# folders
+releases
+output
+build

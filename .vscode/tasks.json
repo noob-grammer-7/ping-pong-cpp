@@ -1,0 +1,29 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build",
+      "detail": "Compile the game to build/ping_pong.exe",
+      "type": "shell",
+      "command": "if not exist build mkdir build && g++ -std=c++17 -g -O2 -Wall -Wextra src/main.cpp src/bgi/graphics.cpp -o build/ping_pong.exe -static -mwindows -lgdi32 -luser32",
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] }
+      },
+      "problemMatcher": ["$gcc"],
+      "group": { "kind": "build", "isDefault": true }
+    },
+    {
+      "label": "run",
+      "detail": "Build, then start the game",
+      "type": "shell",
+      "command": "start \"\" build\\ping_pong.exe",
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] }
+      },
+      "dependsOn": "build",
+      "problemMatcher": []
+    }
+  ]
+}

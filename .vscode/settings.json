@@ -1,0 +1,9 @@
+{
+  "files.eol": "\r\n",
+
+  // "C/C++ Compile Run" extension (F6 / play button). It compiles only the open
+  // file from inside src/, so add the graphics code and the Windows GDI library.
+  "c-cpp-compile-run.cpp-flags": "-std=c++17 -Wall -Wextra -g3",
+  "c-cpp-compile-run.cpp-linker-flags": "bgi/graphics.cpp -lgdi32 -luser32",
+  "c-cpp-compile-run.skip-if-compiled": false
+}
